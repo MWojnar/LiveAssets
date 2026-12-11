@@ -1,0 +1,22 @@
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Oo]bj/
+[Uu]ser[Ss]ettings/
+Build/
+BuildRelease/
+Shots*/
+*.log
+*.csproj
+*.sln
+LiveAssets.generated/
+LiveAssets.generated.meta
+
+# Local settings: server address, tokens and anything else specific to one setup. Never committed.
+*.local.json
+.env
+
+# Test build staging
+ci/stage/
+ci/results/

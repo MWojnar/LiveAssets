@@ -1,0 +1,1 @@
+{ "name": "LiveAssets.Editor", "rootNamespace": "LiveAssets.Editor", "references": ["LiveAssets.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": false }

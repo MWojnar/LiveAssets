@@ -1,0 +1,37 @@
+name: cross-platform test
+# Runs the prebuilt sample players (uploaded by ci/test-builds.sh) on Windows and macOS.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: win
+            runner: windows-latest
+          - os: mac
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download player
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: sample-${{ matrix.os }}.zip
+        run: |
+          gh release download test-builds -p "$ZIP" -R "$GITHUB_REPOSITORY"
+          if command -v unzip >/dev/null; then unzip -q "$ZIP"; else 7z x -y "$ZIP" >/dev/null; fi
+      - name: Run
+        run: bash ci/run-sample.sh "${{ matrix.os }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.os }}
+          path: out
