@@ -5,7 +5,8 @@ game; when anyone saves an asset file into a shared folder, the running game sho
 without the programmer making a new build.
 
 Status: early. The Unity package handles textures and FMOD banks. The server and the launcher work
-(tested on Linux only so far); the launcher is a console program for now.
+on Linux, Windows and macOS (the latter two tested on hosted CI machines only); the launcher is a
+console program for now.
 
 ## The idea
 
@@ -60,7 +61,13 @@ Starting the launcher downloads the current build if it is new, syncs the shared
 the game. It creates `LiveAssets/` (the shared folder: save files here), `Game/` and `launcher-data/`
 beside itself. While its window is open the folder keeps syncing in both directions, also after the
 game is closed. Without a connection it starts the build it already has and catches up later.
-`-no-game` only syncs, which is what the programmer's machine wants.
+`-no-game` only syncs, which is what the programmer's machine wants. Anything after `--` on the
+launcher's command line is passed on to the game.
+
+A game started by the launcher shows the sync state in its bottom-left corner: green when the shared
+folder is up to date (the words fade to a small square), yellow while files are being sent or
+fetched, orange when the server cannot be reached, red when the launcher is no longer running. The
+launcher passes `-liveassets-status <file>` for this; `Live.ShowNotes = false` hides it.
 
 How files are reconciled: if only one side changed a file, the change is copied to the other. If
 two people changed the same file, the one whose change reaches the server last wins, and the server

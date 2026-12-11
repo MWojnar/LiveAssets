@@ -54,11 +54,17 @@ Server and launcher (2026-12-11, Go, standard library only):
 - Clients hold a request open to the server (25 s at a time), which answers the moment something changes.
 - Requests are kept under 48 MB (larger files and builds go in parts) because of proxy upload limits.
 - The server treats paths that differ only in letter case as one file.
+- The game's corner indicator reads `launcher-data/status.json`, which the launcher rewrites every 2 s;
+  a file older than 8 s means the launcher is gone.
+- `ci/run-launcher.sh` runs the whole chain (server, publish, two launchers, sample game) on the hosted
+  Windows and macOS machines, as a second step of the cross-platform workflow.
 
 ## Not done yet
 
-Server and launcher: not yet run on Windows or macOS, or through the real hostname; no launcher window
-(console only; `launcher-data/status.json` is there for an in-game or windowed display); no tool to
+Server and launcher: passed on hosted Windows and macOS machines 2026-12-11 (install, start, live
+textures from a second launcher, indicator), but not yet on a teammate's real machine or through the
+real hostname; no launcher window
+(console only, by choice for now; sync state is shown inside the game); no tool to
 list or restore old versions from the server's history; packaging for teammates (zip with settings,
 macOS first-launch warning); the launcher does not update itself; the slow loop (shared folder into
 the Unity project's `Assets`) is manual.
