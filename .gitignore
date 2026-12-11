@@ -20,3 +20,16 @@ LiveAssets.generated.meta
 # Test build staging
 ci/stage/
 ci/results/
+
+# FMOD downloads and generated test banks (not redistributable; see ci/fmod-setup.sh)
+fmod-local/
+fmod-sample-project/Assets/Plugins/
+fmod-sample-project/Assets/Plugins.meta
+fmod-sample-project/Assets/StreamingAssets/
+fmod-sample-project/Assets/StreamingAssets.meta
+fmod-sample-project/Assets/Scenes/
+fmod-sample-project/Assets/Scenes.meta
+fmod-sample-project/Assets/Resources/
+fmod-sample-project/Assets/Resources.meta
+fmod-sample-project/ProjectSettings/*
+!fmod-sample-project/ProjectSettings/ProjectVersion.txt

@@ -23,7 +23,7 @@ Textures:
   textures, with or without mipmaps, non-readable, including a size change. Renderers need no changes.
 - Copying into a compressed sprite-atlas page fails, hence atlas packing is off in development builds.
 
-FMOD (2.04, tested outside the package, not yet ported):
+FMOD (2.04; first tested outside the package, then built into `package/Runtime/Fmod`):
 - A running game can unload a bank and load a newer file of the same bank; the same event path then plays
   the new sound. Load with `loadBankMemory` so the file on disk is never held open.
 - An event keeps its authored timeline length when only the audio file behind it changes.
@@ -32,7 +32,10 @@ FMOD (2.04, tested outside the package, not yet ported):
 - On a Linux editor in batch mode, FMOD's native library was not copied into the player until the build
   script set `SetCompatibleWithPlatform(target, true)` and `SetPlatformData(target, "CPU", "x86_64")` on
   it. Not checked whether FMOD's own build step would have managed on Windows or macOS.
-- Still to solve: replacing banks that FMOD's own `RuntimeManager` loaded.
+- Banks loaded by FMOD's own `RuntimeManager` are replaced by swapping the handle in its private
+  `loadedBanks` table through reflection, so its unload and reference counting keep working. Emitters call
+  `Lookup()` again by themselves when their event description has become invalid.
+- FMOD's example banks and libraries are kept out of this public repo and its CI; the FMOD test runs locally.
 
 Platforms:
 - A Linux editor builds Windows and macOS (Mono) players. The macOS player is universal and already
@@ -44,6 +47,6 @@ Platforms:
 
 ## Not done yet
 
-FMOD bank reloading in the package; data-file reloading; launcher; server; carrying `.meta` files along
+FMOD module on Windows/macOS and master-bank replacement untested; data-file reloading; launcher; server; carrying `.meta` files along
 when a teammate renames a file; a gallery screen for assets not yet used by the game; restoring the
 original when a live file is deleted.

@@ -26,6 +26,22 @@ namespace LiveAssets
     }
 
     /// <summary>
+    /// Lets another module take files from the live folder (the FMOD bank module uses this).
+    /// Handlers are only called in builds where live assets are active.
+    /// </summary>
+    public interface ILiveFileHandler
+    {
+        /// <summary>Called for files in the live folder that are not registered textures.</summary>
+        bool Wants(string relativePath);
+
+        /// <summary>Called when a wanted file is new or its content changed, once it has stopped changing.</summary>
+        void Apply(string relativePath, byte[] bytes, string hash);
+
+        /// <summary>Called every frame.</summary>
+        void Tick();
+    }
+
+    /// <summary>
     /// Watches the live folder and patches changed files into the objects the build already loaded.
     /// Created automatically at startup; destroys itself when the build has no registry (release builds).
     /// </summary>
@@ -44,6 +60,15 @@ namespace LiveAssets
         readonly Dictionary<string, string> appliedHash = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, Pending> pending = new Dictionary<string, Pending>(StringComparer.OrdinalIgnoreCase);
         readonly List<(string text, float until)> notes = new List<(string, float)>();
+        static readonly List<ILiveFileHandler> handlers = new List<ILiveFileHandler>();
+
+        internal static LiveAssetsRuntime Current { get; private set; }
+
+        /// <summary>Adds a handler for a kind of file the core does not know. Safe to call before startup.</summary>
+        public static void RegisterHandler(ILiveFileHandler handler)
+        {
+            if (!handlers.Contains(handler)) handlers.Add(handler);
+        }
 
         string root;
         FileSystemWatcher watcher;
@@ -96,11 +121,17 @@ namespace LiveAssets
                 nextScan = now + IdleScanInterval;
                 Scan(now);
             }
+            foreach (var h in handlers)
+            {
+                try { h.Tick(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
         }
 
         void Begin(LiveAssetRegistry registry)
         {
             started = true;
+            Current = this;
             foreach (var e in registry.textures)
             {
                 if (e.texture == null) continue;
@@ -124,7 +155,7 @@ namespace LiveAssets
             {
                 Debug.Log($"[LiveAssets] change notifications unavailable ({e.Message}); checking every {IdleScanInterval} s instead");
             }
-            Debug.Log($"[LiveAssets] watching {root} ({textures.Count} textures)");
+            Debug.Log($"[LiveAssets] watching {root} ({textures.Count} textures, {handlers.Count} extra handlers)");
             Note($"Live Assets: {textures.Count} textures, watching {root}");
         }
 
@@ -138,7 +169,7 @@ namespace LiveAssets
             foreach (var file in files)
             {
                 var rel = file.Substring(root.Length).TrimStart('/', '\\').Replace('\\', '/');
-                if (!textures.ContainsKey(rel)) continue;
+                if (!textures.ContainsKey(rel) && FindHandler(rel) == null) continue;
 
                 Stamp stamp;
                 try
@@ -173,6 +204,16 @@ namespace LiveAssets
             string hash = Md5(bytes);
             if (appliedHash.TryGetValue(rel, out var have) && have == hash) return true; // same content as what is loaded
 
+            if (!textures.ContainsKey(rel))
+            {
+                var handler = FindHandler(rel);
+                if (handler == null) return true;
+                appliedHash[rel] = hash;
+                try { handler.Apply(rel, bytes, hash); }
+                catch (Exception e) { Debug.LogException(e); }
+                return true;
+            }
+
             if (!LooksComplete(bytes))
             {
                 Debug.Log($"[LiveAssets] {rel}: not a complete PNG or JPEG file; ignored");
@@ -190,6 +231,12 @@ namespace LiveAssets
             Note("Updated " + rel);
             Live.RaiseReloaded(rel, entry.texture);
             return true;
+        }
+
+        static ILiveFileHandler FindHandler(string rel)
+        {
+            foreach (var h in handlers) if (h.Wants(rel)) return h;
+            return null;
         }
 
         static bool LooksComplete(byte[] b)
@@ -216,7 +263,7 @@ namespace LiveAssets
                 return BitConverter.ToString(md5.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
         }
 
-        void Note(string text)
+        internal void Note(string text)
         {
             notes.Add((text, Time.realtimeSinceStartup + 4f));
             if (notes.Count > 6) notes.RemoveAt(0);

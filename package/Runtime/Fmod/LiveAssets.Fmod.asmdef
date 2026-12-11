@@ -1,0 +1,12 @@
+{
+  "name": "LiveAssets.Fmod",
+  "rootNamespace": "LiveAssets",
+  "references": ["LiveAssets.Runtime", "FMODUnity"],
+  "autoReferenced": false,
+  "defineConstraints": ["LIVEASSETS_FMOD"],
+  "versionDefines": [
+    { "name": "com.fmod.fmod-for-unity.v204", "expression": "", "define": "LIVEASSETS_FMOD" },
+    { "name": "com.fmod.fmod-for-unity.v203", "expression": "", "define": "LIVEASSETS_FMOD" },
+    { "name": "com.fmod.fmod-for-unity", "expression": "", "define": "LIVEASSETS_FMOD" }
+  ]
+}
