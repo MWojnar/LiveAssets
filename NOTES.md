@@ -45,8 +45,24 @@ Platforms:
 - Gatekeeper's verdict on a quarantined copy of the app was inconclusive. What a teammate sees on first
   launch on a real Mac is untested, as are real graphics cards and speakers.
 
+Server and launcher (2026-12-11, Go, standard library only):
+- Tested on Linux with two launchers and the sample player: a file saved in one folder was in the other
+  in under a second and patched into the running game; offline edits on both sides merged on
+  reconnect; a 120 MB file went through in parts; publish, install, start and update-on-restart work.
+- The launcher finds changes by checking file sizes and times four times a second (no OS file-watch
+  library), and waits 0.3 s for a file to stop changing before reading it.
+- Clients hold a request open to the server (25 s at a time), which answers the moment something changes.
+- Requests are kept under 48 MB (larger files and builds go in parts) because of proxy upload limits.
+- The server treats paths that differ only in letter case as one file.
+
 ## Not done yet
 
-FMOD module on Windows/macOS and master-bank replacement untested; data-file reloading; launcher; server; carrying `.meta` files along
+Server and launcher: not yet run on Windows or macOS, or through the real hostname; no launcher window
+(console only; `launcher-data/status.json` is there for an in-game or windowed display); no tool to
+list or restore old versions from the server's history; packaging for teammates (zip with settings,
+macOS first-launch warning); the launcher does not update itself; the slow loop (shared folder into
+the Unity project's `Assets`) is manual.
+
+FMOD module on Windows/macOS and master-bank replacement untested; data-file reloading; carrying `.meta` files along
 when a teammate renames a file; a gallery screen for assets not yet used by the game; restoring the
 original when a live file is deleted.

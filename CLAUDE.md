@@ -32,6 +32,7 @@ depend on a template project.
 | `package/` | Unity package. `Runtime/` core watcher + texture patching, `Runtime/Fmod/` optional bank replacement (compiles only when FMOD for Unity is present), `Editor/` build step. |
 | `sample-project/` | Generated texture test game. Committed. |
 | `fmod-sample-project/` | Generated FMOD test game. Only its scripts and manifest are committed. |
+| `cmd/`, `internal/` | Go: `liveassets-server` (`serve`, `publish`) and `liveassets-launcher`. `internal/proto` shared types and path rules, `internal/server`, `internal/client` (sync engine `sync.go`, build install `build.go`). Standard library only. |
 | `ci/` | `test-builds.sh` (texture sample on hosted Windows/macOS), `run-sample.sh` (runs on the hosted machine), `fmod-setup.sh` (unpacks FMOD into `fmod-local/`). |
 | `fmod-local/` | Git-ignored FMOD downloads and test banks. Recreate with `ci/fmod-setup.sh <studio.deb> <unity.tgz>`; the user downloaded both to `~/Downloads` (fmod.com needs his login). |
 
@@ -53,6 +54,10 @@ depend on a template project.
   in package form (an earlier throwaway test of the raw technique passed on all three).
 - Running a player opens a small window on the user's desktop and FMOD tests make quiet sound; keep runs short.
 - Verify by running the built player and reading its log and screenshots, not by reasoning about the code.
+
+- Go is installed from Fedora (`golang`). `go vet ./... && go build -o <scratch>/bin/ ./cmd/...`; never build
+  binaries into the repo. To test: a server on a spare local port with a scratch data folder, two launcher
+  roots (`-root A`, `-root B -no-game`), and `sample-project/Build/Linux` published as the build.
 
 ## Gotchas already paid for
 

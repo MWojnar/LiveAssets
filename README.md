@@ -4,7 +4,8 @@ A workflow for small game teams where most people do not use git. Everyone runs 
 game; when anyone saves an asset file into a shared folder, the running game shows it within a second,
 without the programmer making a new build.
 
-Status: early. The Unity package handles textures and FMOD banks; the launcher and the server do not exist yet.
+Status: early. The Unity package handles textures and FMOD banks. The server and the launcher work
+(tested on Linux only so far); the launcher is a console program for now.
 
 ## The idea
 
@@ -21,10 +22,49 @@ Status: early. The Unity package handles textures and FMOD banks; the launcher a
 | `package/` | The Unity package (`com.liveassets.unity`). |
 | `sample-project/` | A small stand-in game that knows nothing about the package, used to test textures. |
 | `fmod-sample-project/` | The same for FMOD. Needs FMOD's own downloads, which are not in this repo (`ci/fmod-setup.sh`). |
+| `cmd/`, `internal/` | The sync server and the teammate launcher, in Go (see below). |
 | `ci/` | Scripts that run prebuilt sample players on hosted Windows and macOS machines. |
 
-Planned, not started: data-file reloading, a launcher that updates the build and
-syncs the folder, and the server it talks to.
+Planned, not started: data-file reloading.
+
+## Server and launcher
+
+Two programs, built with `go build ./cmd/...` (Go 1.22 or newer, no other dependencies; both
+cross-compile to Windows, macOS and Linux).
+
+**Server.** One program and one data folder; to move it, copy the folder.
+
+```
+liveassets-server serve -data DIR -listen 127.0.0.1:9020
+```
+
+On first start it writes `DIR/tokens.local.json` with two tokens: `team` (given to everyone) and
+`publish` (kept by whoever publishes builds). Put it behind something that provides HTTPS. Every
+version of every file is kept (`DIR/blobs`, with a log in `DIR/history.jsonl`), so an overwritten
+or deleted file can be recovered.
+
+**Publishing a build.** Deliberate, one command per platform:
+
+```
+liveassets-server publish -server https://... -token PUBLISH_TOKEN -platform windows -exe MyGame.exe Build/Win
+```
+
+**Launcher.** Each teammate gets a folder holding the launcher and a settings file:
+
+```
+liveassets-launcher(.exe)
+liveassets.local.json      {"server": "https://...", "token": "TEAM_TOKEN", "name": "Sam"}
+```
+
+Starting the launcher downloads the current build if it is new, syncs the shared folder and starts
+the game. It creates `LiveAssets/` (the shared folder: save files here), `Game/` and `launcher-data/`
+beside itself. While its window is open the folder keeps syncing in both directions, also after the
+game is closed. Without a connection it starts the build it already has and catches up later.
+`-no-game` only syncs, which is what the programmer's machine wants.
+
+How files are reconciled: if only one side changed a file, the change is copied to the other. If
+two people changed the same file, the one whose change reaches the server last wins, and the server
+keeps the other version. A deletion never wins over someone else's change.
 
 ## Using the package
 
