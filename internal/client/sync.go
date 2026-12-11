@@ -100,6 +100,7 @@ func (s *Syncer) Run(ctx context.Context) {
 	t := time.NewTicker(250 * time.Millisecond)
 	defer t.Stop()
 	var last Status
+	var written time.Time
 	wait := time.Time{}
 	for {
 		if time.Now().After(wait) {
@@ -119,8 +120,10 @@ func (s *Syncer) Run(ctx context.Context) {
 				}
 				wait = time.Now().Add(3 * time.Second)
 			}
-			if cur != last {
-				last = cur
+			// Rewritten every 2 s even when unchanged: the game reads the file's age to tell
+			// whether the launcher is still running.
+			if cur != last || time.Since(written) > 2*time.Second {
+				last, written = cur, time.Now()
 				if b, e := json.Marshal(cur); e == nil {
 					writeAtomic(filepath.Join(s.StateDir, "status.json"), b)
 				}

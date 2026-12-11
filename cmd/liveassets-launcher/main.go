@@ -7,6 +7,8 @@
 //	LiveAssets/             the shared folder; save files here
 //	Game/                   the current build
 //	launcher-data/          the launcher's own files
+//
+// Arguments after the launcher's own options are passed on to the game.
 package main
 
 import (
@@ -106,7 +108,7 @@ func main() {
 			return // interrupted while waiting for a first build
 		}
 		waitForSync(ctx, syncer)
-		cmd, err := client.GameCommand(game, b, live)
+		cmd, err := client.GameCommand(game, b, live, state, flag.Args()...)
 		if err != nil {
 			say("Cannot start the game: %v", err)
 		} else {
@@ -160,7 +162,7 @@ func update(ctx context.Context, api *client.API, game, state string) *proto.Bui
 			}
 			say("Update failed: %v", err)
 			if have != nil && client.InstalledBuild(state) != nil {
-				if _, e := client.GameCommand(game, have, ""); e == nil {
+				if _, e := client.GameCommand(game, have, "", ""); e == nil {
 					say("Using build %s, which is already here.", have.Version)
 					return have
 				}

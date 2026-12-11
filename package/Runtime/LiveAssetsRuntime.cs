@@ -70,6 +70,17 @@ namespace LiveAssets
             if (!handlers.Contains(handler)) handlers.Add(handler);
         }
 
+        // What the launcher reports about the shared folder (see ReadStatus). Field names match its status.json.
+        [Serializable]
+        class SyncStatus { public bool online, synced; public int pending, files; public string error; }
+
+        const float StatusInterval = 0.5f;
+        const double StatusMaxAge = 8;         // seconds; the launcher rewrites the file every 2 s while it runs
+
+        string statusFile, statusText;
+        Color statusColor;
+        float nextStatus, statusSince;
+
         string root;
         FileSystemWatcher watcher;
         volatile bool dirty = true;
@@ -121,6 +132,11 @@ namespace LiveAssets
                 nextScan = now + IdleScanInterval;
                 Scan(now);
             }
+            if (statusFile != null && now >= nextStatus)
+            {
+                nextStatus = now + StatusInterval;
+                ReadStatus(now);
+            }
             foreach (var h in handlers)
             {
                 try { h.Tick(); }
@@ -142,6 +158,7 @@ namespace LiveAssets
             root = Arg("-liveassets") ?? Environment.GetEnvironmentVariable("LIVEASSETS_DIR") ?? DefaultRoot();
             root = Path.GetFullPath(root);
             Live.Root = root;
+            statusFile = Arg("-liveassets-status") ?? Environment.GetEnvironmentVariable("LIVEASSETS_STATUS");
             try
             {
                 Directory.CreateDirectory(root);
@@ -233,6 +250,46 @@ namespace LiveAssets
             return true;
         }
 
+        // The launcher that syncs the folder writes a small status file; show it, so someone who saved a
+        // file can see whether it has reached everyone without leaving the game.
+        void ReadStatus(float now)
+        {
+            string text;
+            Color color;
+            try
+            {
+                var info = new FileInfo(statusFile);
+                if (!info.Exists || (DateTime.UtcNow - info.LastWriteTimeUtc).TotalSeconds > StatusMaxAge)
+                {
+                    text = "Launcher is not running: files are not being shared";
+                    color = new Color(1f, 0.35f, 0.3f);
+                }
+                else
+                {
+                    var s = JsonUtility.FromJson<SyncStatus>(File.ReadAllText(statusFile));
+                    if (s == null) return;
+                    if (!s.online)
+                    {
+                        text = "Offline: changes are shared when the connection is back";
+                        color = new Color(1f, 0.6f, 0.1f);
+                    }
+                    else if (!s.synced)
+                    {
+                        text = s.pending > 0 ? $"Sharing {s.pending} file{(s.pending == 1 ? "" : "s")}..." : "Sharing...";
+                        color = new Color(1f, 0.9f, 0.2f);
+                    }
+                    else
+                    {
+                        text = "Shared folder is up to date";
+                        color = new Color(0.3f, 0.9f, 0.4f);
+                    }
+                }
+            }
+            catch (Exception) { return; } // the file is being replaced right now: keep what is shown
+
+            if (text != statusText) { statusText = text; statusColor = color; statusSince = now; }
+        }
+
         static ILiveFileHandler FindHandler(string rel)
         {
             foreach (var h in handlers) if (h.Wants(rel)) return h;
@@ -271,8 +328,23 @@ namespace LiveAssets
 
         void OnGUI()
         {
-            if (!Live.ShowNotes || notes.Count == 0) return;
+            if (!Live.ShowNotes) return;
             float now = Time.realtimeSinceStartup;
+            if (statusText != null)
+            {
+                // A coloured square in the bottom-left corner; the words go away once "up to date" is old news.
+                bool quiet = statusColor.g > 0.8f && statusColor.r < 0.5f && now - statusSince > 4f;
+                var content = new GUIContent(statusText);
+                var size = GUI.skin.box.CalcSize(content);
+                float h = size.y, w = quiet ? h : size.x + h + 4;
+                var r = new Rect(8, Screen.height - h - 8, w, h);
+                GUI.Box(r, quiet ? GUIContent.none : content, new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleRight });
+                var old = GUI.color;
+                GUI.color = statusColor;
+                GUI.DrawTexture(new Rect(r.x + 5, r.y + 5, h - 10, h - 10), Texture2D.whiteTexture);
+                GUI.color = old;
+            }
+            if (notes.Count == 0) return;
             notes.RemoveAll(n => n.until < now);
             float y = 8;
             foreach (var n in notes)

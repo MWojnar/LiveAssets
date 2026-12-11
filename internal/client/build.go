@@ -217,13 +217,15 @@ func gameExe(gameDir string, b *proto.Build) (string, error) {
 	return exe, nil
 }
 
-// GameCommand returns the command that starts the installed build watching liveDir.
-func GameCommand(gameDir string, b *proto.Build, liveDir string) (*exec.Cmd, error) {
+// GameCommand returns the command that starts the installed build watching liveDir and
+// showing the sync status the launcher keeps in stateDir. extra is added to its arguments.
+func GameCommand(gameDir string, b *proto.Build, liveDir, stateDir string, extra ...string) (*exec.Cmd, error) {
 	exe, err := gameExe(gameDir, b)
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(exe, "-liveassets", liveDir)
+	args := append([]string{"-liveassets", liveDir, "-liveassets-status", filepath.Join(stateDir, "status.json")}, extra...)
+	cmd := exec.Command(exe, args...)
 	cmd.Dir = filepath.Dir(exe)
 	return cmd, nil
 }

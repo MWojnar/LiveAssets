@@ -30,6 +30,13 @@ jobs:
           if command -v unzip >/dev/null; then unzip -q "$ZIP"; else 7z x -y "$ZIP" >/dev/null; fi
       - name: Run
         run: bash ci/run-sample.sh "${{ matrix.os }}"
+      - uses: actions/setup-go@v5
+        if: always()
+        with:
+          go-version: stable
+      - name: Server and launcher
+        if: always()
+        run: bash ci/run-launcher.sh "${{ matrix.os }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
