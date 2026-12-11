@@ -61,6 +61,10 @@ Server and launcher (2026-12-11, Go, standard library only):
 
 ## Not done yet
 
+Deployment: one instance per game project (`deploy/README.md`). A trial instance is running; its public
+hostname is not connected yet. The server has no limit on how much a token holder can upload, and
+abandoned part-uploads are not cleaned up.
+
 Server and launcher: passed on hosted Windows and macOS machines 2026-12-11 (install, start, live
 textures from a second launcher, indicator), but not yet on a teammate's real machine or through the
 real hostname; no launcher window

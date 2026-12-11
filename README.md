@@ -36,8 +36,12 @@ cross-compile to Windows, macOS and Linux).
 **Server.** One program and one data folder; to move it, copy the folder.
 
 ```
+mkdir DIR
 liveassets-server serve -data DIR -listen 127.0.0.1:9020
 ```
+
+`deploy/` has a script that installs it as a service on a Linux machine, and the steps for starting
+a new project.
 
 On first start it writes `DIR/tokens.local.json` with two tokens: `team` (given to everyone) and
 `publish` (kept by whoever publishes builds). Put it behind something that provides HTTPS. Every

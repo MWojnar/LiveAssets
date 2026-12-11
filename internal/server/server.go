@@ -40,8 +40,12 @@ type Server struct {
 	changed chan struct{} // closed and replaced whenever state changes
 }
 
-// New opens (or creates) a data folder. Tokens are generated on first use.
+// New opens a data folder, which must exist: a folder that is missing because its disk is
+// not mounted must never be quietly recreated empty. Tokens are generated on first use.
 func New(dir string) (*Server, error) {
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return nil, fmt.Errorf("data folder %s does not exist (create it first)", dir)
+	}
 	s := &Server{dir: dir, changed: make(chan struct{})}
 	for _, d := range []string{"blobs", "uploads", "builds"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o755); err != nil {
@@ -92,6 +96,7 @@ func randHex(n int) string {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	team, pub := s.auth(false), s.auth(true)
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok\n") })
 	mux.HandleFunc("GET /api/ping", team(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]bool{"ok": true}) }))
 	mux.HandleFunc("GET /api/assets", team(s.getAssets))
 	mux.HandleFunc("GET /api/blob/{sha}", team(s.getBlob))
