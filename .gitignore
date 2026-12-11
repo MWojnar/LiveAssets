@@ -16,6 +16,7 @@ LiveAssets.generated.meta
 # Local settings: server address, tokens and anything else specific to one setup. Never committed.
 *.local.json
 *.local.md
+/dist/
 .env
 
 # Test build staging

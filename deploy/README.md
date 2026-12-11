@@ -33,6 +33,11 @@ shared between projects, and an instance can be stopped and its folder archived 
    {"server": "https://HOST", "token": "TEAM"}
    ```
 
+   `deploy/make-teammate-zips.sh MyGame` builds these (Windows, both kinds of Mac, Linux) into
+   `dist/`, with the launcher named `Play` and a README for teammates. It reads the address and team
+   token from `server.local.json` in the repo root (`{"server": "https://HOST", "team": "TEAM"}`). The
+   zips contain the team token, so hand them over directly.
+
    A teammate unzips it and starts the launcher. `name` is optional; it defaults to their user and
    machine name and is recorded with each change they make.
 

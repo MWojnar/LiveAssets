@@ -61,16 +61,17 @@ Server and launcher (2026-12-11, Go, standard library only):
 
 ## Not done yet
 
-Deployment: one instance per game project (`deploy/README.md`). A trial instance is running; its public
-hostname is not connected yet. The server has no limit on how much a token holder can upload, and
+Deployment: one instance per game project (`deploy/README.md`). A trial instance is running behind a public
+hostname (Cloudflare tunnel); two launchers and the sample game passed through it 2026-12-11, 7 files
+in 0.9 s. The server has no limit on how much a token holder can upload, and
 abandoned part-uploads are not cleaned up.
 
 Server and launcher: passed on hosted Windows and macOS machines 2026-12-11 (install, start, live
 textures from a second launcher, indicator), but not yet on a teammate's real machine or through the
 real hostname; no launcher window
 (console only, by choice for now; sync state is shown inside the game); no tool to
-list or restore old versions from the server's history; packaging for teammates (zip with settings,
-macOS first-launch warning); the launcher does not update itself; the slow loop (shared folder into
+list or restore old versions from the server's history; the teammate zips (`deploy/make-teammate-zips.sh`) have not been opened on a real Windows or
+Mac machine, so the first-launch warnings in their README are from documentation, not seen; the launcher does not update itself; the slow loop (shared folder into
 the Unity project's `Assets`) is manual.
 
 FMOD module on Windows/macOS and master-bank replacement untested; data-file reloading; carrying `.meta` files along
